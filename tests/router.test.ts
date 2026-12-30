@@ -65,7 +65,7 @@ test('Both interview stages use price-limited OpenRouter routes, with no automat
   assert.deepEqual(requests, [true, false]);
 });
 
-test('Aborted, disconnected or failed streams never expose provider messages', async () => {
+test('Disconnected or failed streams never expose provider messages', async () => {
   for (const body of [
     'data: {"error":{"message":"private"}}\n\n',
     'data: {"choices":[{"delta":{"content":"part"}}]}\n\n',

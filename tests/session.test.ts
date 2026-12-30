@@ -70,3 +70,39 @@ test('Provider failures preserve the interview and transcript', async () => {
   assert.equal(s.phase, 'complete');
   assert.ok(!JSON.stringify(s.snapshot()).includes('private'));
 });
+
+test('Repeated interruptions have a fixed request budget and still leave room for the recap', async () => {
+  let requests = 0,
+    reviews = 0;
+  const s = new Session(
+    { ...base, count: 3 },
+    {
+      async *question(_context, signal) {
+        requests++;
+        await new Promise<void>((resolve) =>
+          signal.addEventListener('abort', () => resolve(), { once: true }),
+        );
+        yield 'stale';
+      },
+      async review() {
+        reviews++;
+        return { strength: 'A', improve: 'B', practice: 'C' };
+      },
+    },
+  );
+  const pending = [s.connect(() => {})];
+  for (let i = 0; i < 40; i++) {
+    s.interrupt('');
+    pending.push(s.answer('repeat'));
+  }
+  await Promise.all(pending);
+  assert.equal(requests, 5);
+  assert.equal(s.answers, 0);
+  assert.match(s.notice, /budget/);
+  await s.answer('I chose a lock.');
+  await s.answer('Use a queue.');
+  await s.answer('Test concurrent writes.');
+  assert.equal(requests, 5);
+  assert.equal(reviews, 1);
+  assert.equal(s.phase, 'complete');
+});

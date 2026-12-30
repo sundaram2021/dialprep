@@ -42,6 +42,7 @@ export class Session {
   private coach: Coach;
   private active?: AbortController;
   private lastFull = '';
+  private questionRequests = 0;
   private timer?: NodeJS.Timeout;
   private reviewTask?: Promise<void>;
 
@@ -104,7 +105,11 @@ export class Session {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(14000)]);
     let text = '';
     let pending = '';
+    // Account for interrupted generations, even when they emit no text.
+    const exhausted = this.questionRequests >= this.count + 2;
     try {
+      if (exhausted) throw Error('Call budget reached');
+      this.questionRequests++;
       for await (const delta of this.coach.question(structuredClone(this.context), signal)) {
         if (controller.signal.aborted) return;
         const token = delta.replace(/[<>]/g, '');
@@ -119,7 +124,9 @@ export class Session {
       if (!text.trim()) throw Error('Empty response');
     } catch {
       if (controller.signal.aborted) return;
-      this.notice = 'The model took too long or was unavailable. Using a backup question.';
+      this.notice = exhausted
+        ? 'Question budget reached. Continuing with practice prompts.'
+        : 'The model took too long or was unavailable. Using a backup question.';
       text = text.slice(0, text.length - pending.length);
       pending = (text ? ' Let me rephrase. ' : '') + fallback[this.answers % fallback.length];
       text += pending;
