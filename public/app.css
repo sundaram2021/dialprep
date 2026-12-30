@@ -119,6 +119,7 @@ main {
 #control {
   padding-left: 10px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .kicker {
   color: var(--violet);
@@ -315,8 +316,9 @@ input {
 }
 aside {
   isolation: isolate;
+  align-self: start;
   position: relative;
-  height: clamp(530px, 70vh, 650px);
+  height: clamp(546px, 77vh, 650px);
   border-radius: 32px;
   overflow: hidden;
   background:

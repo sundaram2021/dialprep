@@ -82,6 +82,8 @@ function reset() {
   show('sample', !config.live);
   show('modes', config.outbound);
   label('error', '');
+  $('feedback').replaceChildren();
+  label('pin', '');
   $('captions').replaceChildren();
   status(
     config.live ? 'Ready to call' : 'Preview mode',
@@ -144,6 +146,7 @@ function display(state) {
     $('line').href = 'tel:' + config.number;
     label('pin', state.pin.slice(0, 3) + ' ' + state.pin.slice(3));
     status('Waiting', 'Enter your call code');
+    if (state.projects?.length) label('notice', 'Practicing with ' + state.projects.join(', '));
   } else if (ringing) {
     label('title', state.inbound ? 'Connecting…' : 'Pick up your phone');
     label(
@@ -158,9 +161,7 @@ function display(state) {
     label('title', 'Question ' + number + ' of ' + count);
     label(
       'detail',
-      demo
-        ? 'Follow the sample conversation below.'
-        : 'Speak on your phone. Say “repeat” to hear a question again.',
+      demo ? 'Follow the sample conversation below.' : 'Say “repeat” to hear the question again.',
     );
     const latest = messages.at(-1);
     status(
@@ -273,6 +274,9 @@ $('form').onsubmit = async (e) => {
   labelSubmit('Preparing your interview…');
   try {
     const data = await api('sessions', request);
+    $('access').value = '';
+    $('number').value = '';
+    $('consent').checked = false;
     session = data.id;
     sessionStorage.setItem('dialprep', session);
     display(data);
