@@ -74,3 +74,17 @@ test('Twilio SDK sends one bounded call request with signed callback endpoints',
   await calls.stop(sid);
   assert.equal(requests[1].Status, 'completed');
 });
+
+test('Setup check detects a TwiML application override or wrong webhook method', async () => {
+  const { verifyNumber } = await import('../src/doctor.ts');
+  const number = {
+    phoneNumber: settings.TWILIO_PHONE_NUMBER!,
+    capabilities: { voice: true },
+    voiceUrl: settings.PUBLIC_URL + '/twilio/incoming',
+    voiceMethod: 'POST',
+  };
+  assert.equal(verifyNumber(settings, number), undefined);
+  assert.match(verifyNumber(settings, { ...number, voiceMethod: 'GET' })!, /POST/);
+  assert.match(verifyNumber(settings, { ...number, voiceApplicationSid: 'AP' })!, /overrides/);
+  assert.match(verifyNumber(settings, undefined)!, /Voice number/);
+});
