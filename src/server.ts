@@ -29,13 +29,19 @@ const assets = new Map([
   ['/app.js', 'app.js'],
   ['/app.css', 'app.css'],
   ['/icon.svg', 'icon.svg'],
-  ['/handset.svg', 'handset.svg'],
+  ['/handset.webp', 'handset.webp'],
+  [
+    '/dm-sans.woff2',
+    '../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2',
+  ],
 ]);
 const mime: Record<string, string> = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   css: 'text/css; charset=utf-8',
   svg: 'image/svg+xml',
+  webp: 'image/webp',
+  woff2: 'font/woff2',
 };
 async function body(req: IncomingMessage) {
   let size = 0;
