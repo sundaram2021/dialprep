@@ -1,3 +1,4 @@
+import { routerCoach } from '../src/coach.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
@@ -57,23 +58,35 @@ try {
   ];
   const sid = 'CA' + 'b'.repeat(32);
   let callback = '';
+  const inference = [];
   const origin = await studio(c, {
     async lookup() {
       return [{ name: 'Checkout', description: 'Order processing', language: 'Go', topics: [] }];
     },
-    coach: {
-      async *question(context) {
+    coach: routerCoach(c, async (url, init) => {
+      assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+      const request = JSON.parse(init.body);
+      const context = JSON.parse(request.messages[1].content);
+      const received = context.messages.filter((m) => m.role === 'user').map((m) => m.content);
+      inference.push(received.length);
+      if (request.stream) {
         assert.equal(context.projects[0].name, 'Checkout');
-        yield questions[context.messages.filter((m) => m.role === 'user').length];
-      },
-      async review() {
-        return {
-          strength: 'You backed the key with a database constraint.',
-          improve: 'Explain what the second caller sees while the first request is pending.',
-          practice: 'How would you recover after a payment provider timeout?',
-        };
-      },
-    },
+        const question = questions[received.length];
+        const frame = (content) =>
+          'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+        return new Response(
+          frame(question.slice(0, 8)) + frame(question.slice(8)) + 'data: [DONE]\n\n',
+          { headers: { 'content-type': 'text/event-stream' } },
+        );
+      }
+      assert.deepEqual(received, answers);
+      const content = JSON.stringify({
+        strength: 'You backed the key with a database constraint.',
+        improve: 'Explain what the second caller sees while the first request is pending.',
+        practice: 'How would you recover after a payment provider timeout?',
+      });
+      return Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] });
+    }),
     dialer: {
       async call(number, key) {
         callback = key;
@@ -148,6 +161,8 @@ try {
   }
   await page.locator('#feedback').waitFor();
   await screenshot('06');
+  assert.deepEqual(inference, [0, 1, 2, 3]);
+  assert.ok(!(await page.content()).includes(c.OPENROUTER_API_KEY));
   assert.match(await page.locator('#feedback').textContent(), /constraint/);
   const download = page.waitForEvent('download');
   await page.locator('#download').click();
