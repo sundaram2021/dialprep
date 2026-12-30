@@ -41,7 +41,7 @@ Open [localhost:3000](http://localhost:3000). Without credentials, you can play 
 
 ### Connect a phone number
 
-[Twilio ConversationRelay](https://www.twilio.com/docs/voice/conversationrelay/onboarding) handles speech recognition, playback and interruptions. DialPrep exchanges text with Twilio over a secure WebSocket and streams questions from the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/streaming-responses).
+[Twilio ConversationRelay](https://www.twilio.com/docs/voice/conversationrelay/onboarding) handles speech recognition, playback and interruptions. DialPrep connects over a secure WebSocket and streams questions from [DeepSeek V4.1 Flash](https://openrouter.ai/deepseek/deepseek-v4.1-flash) through OpenRouter. The same model generates your feedback.
 
 <details>
 <summary><strong>Set up the server and incoming webhook</strong></summary>
@@ -56,7 +56,7 @@ Open [localhost:3000](http://localhost:3000). Without credentials, you can play 
 | `TWILIO_ACCOUNT_SID` | Account that owns the number |
 | `TWILIO_AUTH_TOKEN` | That account’s auth token for validating Twilio signatures |
 | `TWILIO_PHONE_NUMBER` | Voice number in E.164 format, including the country code |
-| `OPENAI_API_KEY` | Server-side API key with access to the configured model |
+| `OPENROUTER_API_KEY` | [OpenRouter API key](https://openrouter.ai/settings/keys) with a spending limit |
 
 </details>
 
@@ -65,13 +65,26 @@ Open [localhost:3000](http://localhost:3000). Without credentials, you can play 
 
 Set both `ALLOWED_NUMBERS` (comma-separated E.164 destinations) and `CALL_ACCESS_CODE` (a random secret of at least 12 characters) to enable **Call me**. Only approve numbers you control or have permission to call. Confirm on the web and press 1 on the call. Allow one minute between callbacks to the same number.
 
-`OPENAI_MODEL` defaults to `gpt-5.4-mini`. Choose a model that supports streaming and structured output. `GITHUB_TOKEN` is optional for higher public API limits.
+`GITHUB_TOKEN` is optional for higher public API limits.
+
+</details>
+
+<details>
+<summary><strong>OpenRouter costs and GitHub secret</strong></summary>
+
+DialPrep requests `deepseek/deepseek-v4.1-flash` first and allows `deepseek/deepseek-v4-flash-0731` as a fallback. Both routes are capped at USD 0.06 per million input tokens and USD 0.24 per million output tokens, with no fixed request fee. Set an overall spending limit on your OpenRouter key. Twilio charges separately.
+
+An uninterrupted three-question call makes four model requests, including feedback. Questions have a 100-token output limit and feedback has 260. The app requests no extra reasoning and allows at most two extra question requests per call for interruptions.
+
+To verify a repository secret, save `OPENROUTER_API_KEY` in [Actions secrets](https://github.com/sundaram2021/dialprep/settings/secrets/actions). Run [Check OpenRouter](https://github.com/sundaram2021/dialprep/actions/workflows/check-openrouter.yml) on `main`. The default check only reads key and provider metadata. The optional live sample uses credits for one question and one recap with fictional data.
+
+Configure the same secret on the running server. Repository secrets are available to workflows that explicitly request them.
 
 </details>
 
 ### Verify the setup
 
-Run `npm run doctor` on the configured host to check the public endpoint, Twilio routing and model access. It makes no calls. Then dial in, interrupt a question and finish with `#` to check audio and feedback.
+Run `npm run doctor` on the configured host to check the public endpoint, Twilio routing, OpenRouter key and eligible prices. This check uses no inference credits and places no calls. Then dial in, interrupt a question and finish with `#` to check audio and feedback.
 
 <details>
 <summary><strong>Run the automated tests</strong></summary>
@@ -90,6 +103,6 @@ Set `CHROMIUM_PATH` to use an existing browser. Tests use local provider fixture
 
 ### Privacy and limits
 
-Twilio processes speech after consent. OpenAI receives text. DialPrep stores no audio. Keep your code private because the setup browser can read the transcript. In-memory sessions disappear on restart or about 15 minutes after a call. Providers have their own retention policies.
+Twilio processes speech after consent. OpenRouter and its selected provider receive text. DialPrep stores no audio. Keep your code private because the setup browser can read the transcript. In-memory sessions disappear on restart or about 15 minutes after a call. Providers have their own retention policies.
 
 Practice lasts up to 12 minutes. Anyone who knows the number can dial in, so monitor provider usage and costs before sharing it publicly.
