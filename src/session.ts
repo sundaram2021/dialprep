@@ -16,7 +16,7 @@ const fallback = [
   'What would you tell a teammate taking over the project?',
 ];
 const stop =
-  /^(?:(?:please|can we|let.s) )?(?:stop|quit|finish|end|hang up)(?: (?:the |this |my )?(?:interview|call|session|practice))?(?: now| please)?[.!?]*$/i;
+  /^(?:(?:please|can we|let[’']s) )?(?:stop|quit|finish|end|hang up)(?: (?:the |this |my )?(?:interview|call|session|practice))?(?: now| please)?[.!?]*$/i;
 const repeat =
   /^(?:(?:please|can you|could you) )?(?:repeat|say (?:it|that) again)(?: (?:the |that )?question| that| please)?[.!?]*$/i;
 export const secret = () => randomBytes(24).toString('hex');
@@ -26,6 +26,7 @@ export class Session {
   readonly key = secret();
   pin = String(randomInt(100000, 1000000));
   sid = '';
+  inbound = true;
   phase: Phase = 'waiting';
   context: Context;
   count: number;
@@ -56,6 +57,7 @@ export class Session {
       messages,
       projects: projects.map((p) => p.name),
       phase: this.phase,
+      inbound: this.inbound,
       answers: this.answers,
       count: this.count,
       started: this.started,
@@ -118,6 +120,7 @@ export class Session {
     } catch {
       if (controller.signal.aborted) return;
       this.notice = 'The model took too long or was unavailable. Using a backup question.';
+      text = text.slice(0, text.length - pending.length);
       pending = (text ? ' Let me rephrase. ' : '') + fallback[this.answers % fallback.length];
       text += pending;
     }
@@ -133,6 +136,7 @@ export class Session {
     const content = raw.trim().slice(0, 5000);
     if (!content) return;
     if (stop.test(content)) return this.finish();
+    if (repeat.test(content) && !this.lastFull) return this.ask();
     if (repeat.test(content) && this.lastFull) {
       this.cancel();
       const last = this.context.messages.at(-1);
@@ -143,7 +147,7 @@ export class Session {
     }
     const last = this.context.messages.at(-1);
     // A pause can split a single answer while the next question is still loading.
-    if (this.busy && last?.role === 'user') {
+    if (last?.role === 'user') {
       last.content = (last.content + ' ' + content).slice(0, 5000);
     } else {
       this.context.messages.push({ role: 'user', content });

@@ -8,11 +8,13 @@ export type Dialer = {
   stop: (sid: string) => Promise<void>;
 };
 
-export function dialer(c: Config): Dialer {
-  const client = twilio(c.TWILIO_ACCOUNT_SID, c.TWILIO_AUTH_TOKEN, {
+export function dialer(
+  c: Config,
+  client = twilio(c.TWILIO_ACCOUNT_SID, c.TWILIO_AUTH_TOKEN, {
     timeout: 10000,
     autoRetry: false,
-  });
+  }),
+): Dialer {
   return {
     async call(to, key) {
       const result = await client.calls.create({
@@ -119,7 +121,8 @@ export async function voice(
     return goodbye('Thanks for practicing with DialPrep. ' + advice);
   }
   if (action === 'incoming' || action === 'answer') {
-    if (action === 'answer' && s?.phase !== 'ringing') return goodbye('Call canceled.');
+    if (action === 'answer' && (s?.phase !== 'ringing' || s.inbound))
+      return goodbye('Call canceled.');
     if (action === 'incoming' && fields.To !== c.TWILIO_PHONE_NUMBER)
       return goodbye('Number unavailable.');
     const gather = twiml.gather({
@@ -130,7 +133,7 @@ export async function voice(
       finishOnKey: '#',
     });
     gather.say(
-      'Welcome to DialPrep. This is an AI practice call. Your speech will be transcribed and processed for feedback. Avoid private details. ' +
+      'Welcome to DialPrep. This is an AI practice call. Your speech will be transcribed for feedback. The person who set up this call can read the transcript. Avoid private details. ' +
         (s
           ? 'Press one to agree and begin.'
           : 'To agree and start, enter your six digit code or press zero followed by pound for a sample interview.'),
@@ -140,14 +143,17 @@ export async function voice(
   }
   if (action !== 'join') return goodbye('Session unavailable.');
   if (s) {
-    if (s.phase !== 'ringing' || digits !== '1') return goodbye('Goodbye.');
+    if (s.inbound || s.phase !== 'ringing' || digits !== '1') return goodbye('Goodbye.');
   } else {
     if (fields.To !== c.TWILIO_PHONE_NUMBER) return goodbye('Number unavailable.');
     if (sessions.find((other) => other.sid === sid)) return goodbye('Call already connected.');
     if (digits === '0')
       s = sessions.create({ role: 'Backend engineer', count: 3, projects: [] }, coach);
     else if (/^\d{6}$/.test(digits))
-      s = sessions.find((other) => other.pin === digits && other.phase === 'waiting');
+      s = sessions.find(
+        (other) =>
+          other.pin === digits && other.phase === 'waiting' && Date.now() - other.created < 300000,
+      );
     if (!s) return goodbye('That code is invalid or has expired. Please start a new call.');
   }
   s.pin = '';

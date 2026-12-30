@@ -151,12 +151,14 @@ export function createApp(c: Config, dependencies: Integrations = {}) {
         try {
           repos = await lookup(profile, c.GITHUB_TOKEN);
         } catch {
+          if (mode === 'outbound') recent.delete(number!);
           return error(422, 'Could not load that profile. Check the username or leave it blank.');
         }
         const s = sessions.create({ role, count, projects: repos }, coach);
         if (profile && !repos.length)
           s.notice = 'No original public projects found. Questions will focus on the role.';
         if (mode === 'outbound') {
+          s.inbound = false;
           s.phase = 'ringing';
           s.pin = '';
           try {
