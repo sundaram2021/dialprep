@@ -17,7 +17,7 @@ const settings = z.object({
   TWILIO_AUTH_TOKEN: z.string().min(20).optional(),
   TWILIO_PHONE_NUMBER: phone.optional(),
   OPENAI_API_KEY: z.string().min(10).optional(),
-  OPENAI_MODEL: z.string().trim().min(1).default('gpt-4.1-mini'),
+  OPENAI_MODEL: z.string().trim().min(1).default('gpt-5.4-mini'),
   GITHUB_TOKEN: z.string().min(1).optional(),
   ALLOWED_NUMBERS: z
     .string()
