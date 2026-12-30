@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import { verifyRouter } from './router-check.ts';
 import twilio from 'twilio';
 import { config, type Config } from './config.ts';
 
@@ -23,7 +23,7 @@ export function verifyNumber(c: Config, n?: NumberInfo) {
 export async function doctor(c: Config) {
   if (!c.live) {
     console.error(
-      'Preview mode. Set PUBLIC_URL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER and OPENAI_API_KEY on your server.',
+      'Preview mode. Set PUBLIC_URL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER and OPENROUTER_API_KEY on your server.',
     );
     return false;
   }
@@ -52,10 +52,9 @@ export async function doctor(c: Config) {
       },
     ],
     [
-      'OpenAI model',
+      'OpenRouter key and pricing',
       async () => {
-        const client = new OpenAI({ apiKey: c.OPENAI_API_KEY, maxRetries: 0, timeout: 8000 });
-        await client.models.retrieve(c.OPENAI_MODEL);
+        return verifyRouter(c.OPENROUTER_API_KEY);
       },
     ],
   ] as const;

@@ -13,7 +13,7 @@ const c = config({
   TWILIO_AUTH_TOKEN: 'test-only-'.repeat(3),
   PUBLIC_URL: 'https://dialprep.example',
   TWILIO_PHONE_NUMBER: '+12025550101',
-  OPENAI_API_KEY: 'local-only-fixture',
+  OPENROUTER_API_KEY: 'local-only-fixture',
   ALLOWED_NUMBERS: '+12025550102',
   CALL_ACCESS_CODE: 'for-tests-only',
 });

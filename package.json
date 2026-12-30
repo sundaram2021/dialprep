@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.1",
-    "openai": "^7.82.1",
+    "eventsource-parser": "^3.1.2",
     "twilio": "^6.4.1",
     "ws": "^8.23.4",
     "zod": "^4.6.7"

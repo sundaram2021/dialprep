@@ -16,8 +16,7 @@ const settings = z.object({
     .optional(),
   TWILIO_AUTH_TOKEN: z.string().min(20).optional(),
   TWILIO_PHONE_NUMBER: phone.optional(),
-  OPENAI_API_KEY: z.string().min(10).optional(),
-  OPENAI_MODEL: z.string().trim().min(1).default('gpt-5.4-mini'),
+  OPENROUTER_API_KEY: z.string().min(10).optional(),
   GITHUB_TOKEN: z.string().min(1).optional(),
   ALLOWED_NUMBERS: z
     .string()
@@ -42,7 +41,7 @@ export function config(env: NodeJS.ProcessEnv) {
     c.TWILIO_ACCOUNT_SID &&
     c.TWILIO_AUTH_TOKEN &&
     c.TWILIO_PHONE_NUMBER &&
-    c.OPENAI_API_KEY
+    c.OPENROUTER_API_KEY
   );
   return { ...c, live, outbound: live && c.ALLOWED_NUMBERS.length > 0 && !!c.CALL_ACCESS_CODE };
 }

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { config, type Config, phone } from './config.ts';
-import { openCoach, type Coach } from './coach.ts';
+import { routerCoach, type Coach } from './coach.ts';
 import { parseGithubUsername, projects } from './projects.ts';
 import { dialer, type Dialer, Sessions, validSignature, voice } from './calls.ts';
 import { attachRelay } from './relay.ts';
@@ -66,7 +66,7 @@ type Integrations = { coach?: Coach; dialer?: Dialer; lookup?: typeof projects }
 
 export function createApp(c: Config, dependencies: Integrations = {}) {
   const sessions = new Sessions();
-  const coach = dependencies.coach ?? (c.live ? openCoach(c) : undefined);
+  const coach = dependencies.coach ?? (c.live ? routerCoach(c) : undefined);
   const calls = dependencies.dialer ?? (c.live ? dialer(c) : undefined);
   const lookup = dependencies.lookup ?? projects;
   const recent = new Map<string, number>();

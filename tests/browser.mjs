@@ -41,7 +41,7 @@ try {
     TWILIO_ACCOUNT_SID: 'AC' + 'a'.repeat(32),
     TWILIO_AUTH_TOKEN: 'browser-test-'.repeat(2),
     TWILIO_PHONE_NUMBER: '+12025550100',
-    OPENAI_API_KEY: 'sample-key-only',
+    OPENROUTER_API_KEY: 'sample-key-only',
     ALLOWED_NUMBERS: '+12025550110',
     CALL_ACCESS_CODE: 'test-access-only',
   });
