@@ -140,3 +140,21 @@ test('The key check uses only metadata and rejects expensive or incomplete provi
     /limit/,
   );
 });
+
+test('Optional sample runs only one question and one review on fictional input', async () => {
+  const { sample } = await import('../src/router-sample.ts');
+  const stages: string[] = [];
+  await sample({
+    async *question(c) {
+      stages.push('question');
+      assert.deepEqual(c.messages, []);
+      yield 'Which key?';
+    },
+    async review(c) {
+      stages.push('review');
+      assert.equal(c.messages.length, 2);
+      return { strength: 'test', improve: 'test', practice: 'test' };
+    },
+  });
+  assert.deepEqual(stages, ['question', 'review']);
+});

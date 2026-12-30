@@ -1,0 +1,38 @@
+name: Check OpenRouter
+on:
+  workflow_dispatch:
+    inputs:
+      test_generation:
+        description: 'Use a small amount of credit for one sample question and one recap'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify key and price limits without generating text
+        run: node src/router-check.ts
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - name: Install locked dependencies for the optional sample
+        if: inputs.test_generation
+        run: npm ci --ignore-scripts --omit=dev
+      - name: Test streaming and feedback with a fictional answer
+        if: inputs.test_generation
+        run: node src/router-sample.ts
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
